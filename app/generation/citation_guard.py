@@ -5,9 +5,7 @@ from dataclasses import dataclass
 
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
-from langchain_openai import ChatOpenAI
-from langchain_core.embeddings import ChatGroq
-
+from langchain_groq import ChatGroq
 
 from app.retrieval.reranker import RerankedChunk
 from app.schemas import CitationItem, DraftAnswer
@@ -38,17 +36,23 @@ class GuardedResult:
 
 
 class CitationGuard:
-    """Generates structured answers and enforces strict citation/threshold grounding."""
+    """Generates structured answers with Groq and enforces strict citation/threshold grounding."""
 
     def __init__(
         self,
-        model_name: str = "gpt-4o-mini",
+        model_name: str = "llama-3.3-70b-versatile",
         api_key: str = "",
         temperature: float = 0.0,
         min_confidence: float = 0.35,
     ) -> None:
+        if not api_key:
+            raise ValueError("GROQ_API_KEY is missing. Set it in .env before querying.")
         self.min_confidence = min_confidence
-        self._llm = ChatGroq(model=model_name, api_key=api_key, temperature=temperature).with_structured_output(DraftAnswer)
+        self._llm = ChatGroq(
+            model=model_name,
+            api_key=api_key,
+            temperature=temperature,
+        ).with_structured_output(DraftAnswer)
 
         self._prompt = ChatPromptTemplate.from_messages(
             [
@@ -88,7 +92,6 @@ class CitationGuard:
 
             norm_quote = _normalize_text(cit.quote)
             norm_content = _normalize_text(doc.page_content)
-            # Allow slight punctuation/whitespace variance while blocking fabricated quotes
             quote_tokens = [t for t in norm_quote.split(" ") if len(t) > 2]
             if not quote_tokens:
                 continue

@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException
 from app.config import settings
 from app.generation.citation_guard import CitationGuard
 from app.ingestion.chunkers import chunk_documents
+from app.ingestion.embeddings import get_embeddings
 from app.ingestion.indexer import build_and_persist_indexes
 from app.ingestion.loaders import load_raw_documents
 from app.retrieval.hybrid import HybridRetriever
@@ -17,7 +18,12 @@ from app.schemas import (
     QueryResponse,
     RetrievedDebugItem,
 )
+from pathlib import Path
+from fastapi.responses import FileResponse
+import os
+from fastapi.middleware.cors import CORSMiddleware
 
+UI_FILE = Path(__file__).resolve().parent.parent / "ui" / "index.html"
 
 app = FastAPI(
     title="Hybrid Code & Policy RAG with Citation Guard",
@@ -28,28 +34,60 @@ _retriever: HybridRetriever | None = None
 _reranker: CrossEncoderReranker | None = None
 _guard: CitationGuard | None = None
 
+raw_origins = os.getenv(
+    "CORS_ALLOW_ORIGINS",
+    "http://127.0.0.1:8000,http://localhost:8000,http://127.0.0.1:5173,http://localhost:3000",
+)
+allow_origins = [o.strip() for o in raw_origins.split(",") if o.strip()]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=allow_origins,
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
+    allow_credentials=False,
+    allow_methods=["GET", "POST", "OPTIONS"],
+    allow_headers=["Content-Type", "Authorization"],
+)
+
+@app.get("/ui", include_in_schema=False)
+def serve_ui() -> FileResponse:
+    if not UI_FILE.exists():
+        raise HTTPException(
+            status_code=404,
+            detail=f"UI file not found at {UI_FILE}",
+        )
+    return FileResponse(UI_FILE)
 
 def _get_services() -> tuple[HybridRetriever, CrossEncoderReranker, CitationGuard]:
     global _retriever, _reranker, _guard
     if _retriever is None:
+        embeddings = get_embeddings(settings)
         _retriever = HybridRetriever(
             chroma_dir=settings.chroma_dir,
             bm25_path=settings.bm25_path,
             collection_name=settings.collection_name,
-            embedding_model=settings.groq_chat_model,
-            api_key=settings.groq_api_key
+            embeddings=embeddings,
         )
     if _reranker is None:
         _reranker = CrossEncoderReranker(
-            model_name=getattr(settings, "reranker_model", "cross-encoder/ms-marco-MiniLM-L-6-v2"),
-            score_threshold=getattr(settings, "reranker_threshold", 0.15),
+            model_name=settings.reranker_model,
+            score_threshold=settings.reranker_threshold,
         )
     if _guard is None:
         _guard = CitationGuard(
-            model_name=getattr(settings, "chat_model", "gpt-4o-mini"),
-            api_key=settings.openai_api_key,
+            model_name=settings.groq_chat_model,
+            api_key=settings.groq_api_key,
         )
     return _retriever, _reranker, _guard
+
+
+@app.get("/")
+def root() -> dict[str, object]:
+    return {
+        "service": "Hybrid Code & Policy RAG with Citation Guard",
+        "status": "ok",
+        "endpoints": ["/health", "/ingest", "/query", "/docs"],
+    }
 
 
 @app.get("/health")
@@ -72,15 +110,14 @@ def ingest() -> IngestResponse:
             code_chunk_size=settings.code_chunk_size,
             code_chunk_overlap=settings.code_chunk_overlap,
         )
+        embeddings = get_embeddings(settings)
         stats = build_and_persist_indexes(
             chunks=chunks,
             chroma_dir=settings.chroma_dir,
             bm25_path=settings.bm25_path,
             collection_name=settings.collection_name,
-            embedding_model=settings.embedding_model,
-            api_key=settings.openai_api_key,
+            embeddings=embeddings,
         )
-        # Reset cached retriever so new indexes are loaded on next query
         _retriever = None
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
@@ -128,12 +165,13 @@ def query_rag(payload: QueryRequest) -> QueryResponse:
             file_path=str(item.chunk.document.metadata.get("file_path", "")),
             source_type=str(item.chunk.document.metadata.get("source_type", "")),
             section=str(item.chunk.document.metadata.get("section", "")),
-            rrf_score=item.rrf_score,
-            rerank_score=item.rerank_score,
-            passed_threshold=item.passed_threshold,
+            rrf_score=float(getattr(item.chunk, "rrf_score", 0.0)),
+            rerank_score=float(item.rerank_score),
+            passed_threshold=bool(item.passed_threshold),
         )
         for item in reranked
     ]
+
 
     latency_ms = round((time.perf_counter() - t0) * 1000, 2)
     return QueryResponse(

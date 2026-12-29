@@ -6,3 +6,13 @@
 {"id": "q-06", "query": "What is the quantum teleportation refund policy for enterprise plans?", "source_type": "all", "expected_sources": [], "should_refuse": true}
 {"id": "q-07", "query": "Explain the undocumented legacy_billing_v0 rollback hook.", "source_type": "code", "expected_sources": [], "should_refuse": true}
 {"id": "q-08", "query": "What are the tax exemption rules for Mars colonies in Q3?", "source_type": "policy", "expected_sources": [], "should_refuse": true}
+{"id": "q-09", "query": "What is the maximum allowed session idle timeout for admin accounts under SEC-402?", "source_type": "policy", "expected_sources": ["policies/security.md"], "should_refuse": false}
+{"id": "q-10", "query": "How does refresh_access_token rotate refresh tokens on reuse detection?", "source_type": "code", "expected_sources": ["auth/jwt_handler.py"], "should_refuse": false}
+{"id": "q-11", "query": "What is the required retention window for audit logs before archival?", "source_type": "all", "expected_sources": ["policies/data_privacy.md"], "should_refuse": false}
+{"id": "q-12", "query": "Which backoff strategy and max retry count are used in db/pool.py?", "source_type": "code", "expected_sources": ["db/pool.py"], "should_refuse": false}
+{"id": "q-13", "query": "Who must approve a hotfix deployment outside business hours?", "source_type": "policy", "expected_sources": ["policies/incident_response.md"], "should_refuse": false}
+{"id": "q-14", "query": "How does the webhook dispatcher verify HMAC-SHA256 signatures on retry?", "source_type": "code", "expected_sources": ["webhooks/dispatcher.py"], "should_refuse": false}
+{"id": "q-15", "query": "What is the maternity and parental leave stipend for part-time interns in APAC?", "source_type": "policy", "expected_sources": [], "should_refuse": true}
+{"id": "q-16", "query": "How does billing/stripe_v1_deprecated.py reconcile chargebacks in EUR?", "source_type": "code", "expected_sources": [], "should_refuse": true}
+{"id": "q-17", "query": "What is the SLA discount credit for zero-knowledge biometric login outages?", "source_type": "all", "expected_sources": [], "should_refuse": true}
+{"id": "q-18", "query": "Which environment variable disables TLS certificate pinning in mobile_sdk_v0?", "source_type": "code", "expected_sources": [], "should_refuse": true}

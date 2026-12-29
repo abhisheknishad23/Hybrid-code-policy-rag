@@ -36,7 +36,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
     groq_api_key: str = Field(default="", alias="GROQ_API_KEY")
-    groq_chat_model: str = Field(default="llama-3.3-70b-versatile", alias="GROQ_CHAT_MODEL")
+    groq_chat_model: str = Field(default="openai/gpt-oss-120b", alias="GROQ_CHAT_MODEL")
+
 
     embedding_provider: str = Field(default="huggingface", alias="EMBEDDING_PROVIDER")
     hf_embedding_model: str = Field(

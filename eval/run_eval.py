@@ -11,6 +11,7 @@ from app.config import settings
 from app.generation.citation_guard import CitationGuard
 from app.retrieval.hybrid import HybridRetriever, SourceFilter
 from app.retrieval.reranker import CrossEncoderReranker
+from app.ingestion.embeddings import get_embeddings
 
 
 @dataclass(slots=True)
@@ -66,20 +67,20 @@ def main() -> None:
     if not samples:
         raise ValueError("Golden dataset is empty.")
 
+    embeddings = get_embeddings(settings)
     retriever = HybridRetriever(
         chroma_dir=settings.chroma_dir,
         bm25_path=settings.bm25_path,
         collection_name=settings.collection_name,
-        embedding_model=settings.groq_chat_model,
-        api_key=settings.groq_api_key,
+        embeddings=embeddings,
     )
     reranker = CrossEncoderReranker(
-        model_name=getattr(settings, "reranker_model", "cross-encoder/ms-marco-MiniLM-L-6-v2"),
-        score_threshold=getattr(settings, "reranker_threshold", 0.15),
+        model_name=settings.reranker_model,
+        score_threshold=settings.reranker_threshold,
     )
     guard = CitationGuard(
-        model_name=getattr(settings, "chat_model", "gpt-4o-mini"),
-        api_key=settings.openai_api_key,
+        model_name=settings.groq_chat_model,
+        api_key=settings.groq_api_key,
     )
 
     recall_hits = 0

@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hybrid Code &amp; Policy RAG — Query Console</title>
+  <style>
+    :root {
+      --bg: #0c1017;
+      --surface: #141a24;
+      --surface-2: #1b2432;
+      --border: #2a364b;
+      --text: #e6edf7;
+      --muted: #93a4bc;
+      --accent: #38bdf8;
+      --accent-strong: #0284c7;
+      --ok-bg: rgba(16, 185, 129, 0.14);
+      --ok-fg: #34d399;
+      --ok-bd: rgba(52, 211, 153, 0.35);
+      --refuse-bg: rgba(245, 158, 11, 0.15);
+      --refuse-fg: #fbbf24;
+      --refuse-bd: rgba(251, 191, 36, 0.38);
+      --err-bg: rgba(239, 68, 68, 0.14);
+      --err-fg: #f87171;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: radial-gradient(circle at top, #131c2b 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 28px 18px 56px;
+    }
+
+    .wrap {
+      max-width: 960px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.45rem;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .api-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .api-row input {
+      width: 240px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px;
+      margin-bottom: 18px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 92px;
+      resize: vertical;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 0.98rem;
+      line-height: 1.45;
+    }
+
+    textarea:focus,
+    select:focus,
+    input:focus {
+      outline: 2px solid rgba(56, 189, 248, 0.35);
+      border-color: var(--accent);
+    }
+
+    .controls {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+      gap: 12px;
+      align-items: end;
+      margin-top: 14px;
+    }
+
+    select,
+    input[type="number"] {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 0.9rem;
+    }
+
+    button {
+      padding: 10px 18px;
+      border-radius: 9px;
+      border: 0;
+      background: var(--accent);
+      color: #06131f;
+      font-weight: 700;
+      font-size: 0.92rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background: var(--accent-strong);
+      color: #ffffff;
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .chip {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    .chip:hover:not(:disabled) {
+      color: var(--text);
+      border-color: var(--accent);
+      background: rgba(56, 189, 248, 0.08);
+    }
+
+    .result-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+    }
+
+    .badge.grounded {
+      background: var(--ok-bg);
+      color: var(--ok-fg);
+      border-color: var(--ok-bd);
+    }
+
+    .badge.refused {
+      background: var(--refuse-bg);
+      color: var(--refuse-fg);
+      border-color: var(--refuse-bd);
+    }
+
+    .badge.error {
+      background: var(--err-bg);
+      color: var(--err-fg);
+    }
+
+    .metrics {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .metric {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 5px 10px;
+      font-size: 0.82rem;
+      font-family: var(--mono);
+      color: var(--text);
+    }
+
+    .answer-box {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 15px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      font-size: 0.96rem;
+    }
+
+    .section-title {
+      margin: 18px 0 10px;
+      font-size: 0.86rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+
+    .citations {
+      display: grid;
+      gap: 10px;
+    }
+
+    .cite {
+      background: var(--surface-2);
+      border-left: 3px solid var(--accent);
+      border-radius: 8px;
+      padding: 11px 14px;
+    }
+
+    .cite-meta {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .cite-quote {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    details {
+      margin-top: 16px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+    }
+
+    summary {
+      cursor: pointer;
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10px;
+      font-size: 0.8rem;
+      font-family: var(--mono);
+    }
+
+    th,
+    td {
+      text-align: left;
+      padding: 7px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    @media (max-width: 720px) {
+      .controls {
+        grid-template-columns: 1fr 1fr;
+      }
+      button[type="submit"] {
+        grid-column: 1 / -1;
+      }
+      .api-row input {
+        width: 180px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Hybrid Code &amp; Policy RAG</h1>
+        <p class="subtitle">BM25 + Chroma RRF · CrossEncoder Rerank · CitationGuard</p>
+      </div>
+      <div class="api-row">
+        <label for="baseUrl" class="hidden">API Base URL</label>
+        <span>API:</span>
+        <input id="baseUrl" type="text" value="http://127.0.0.1:8000" />
+      </div>
+    </header>
+
+    <form id="queryForm" class="card">
+      <label for="queryInput">Ask about internal policies or codebase implementation</label>
+      <textarea
+        id="queryInput"
+        placeholder="e.g. What is the password rotation requirement under SEC-402?"
+        required
+      ></textarea>
+
+      <div class="controls">
+        <div>
+          <label for="sourceType">Source Filter</label>
+          <select id="sourceType">
+            <option value="all" selected>all</option>
+            <option value="policy">policy</option>
+            <option value="code">code</option>
+          </select>
+        </div>
+        <div>
+          <label for="candidateK">Candidate K</label>
+          <input id="candidateK" type="number" min="5" max="50" value="20" />
+        </div>
+        <div>
+          <label for="topK">Top K</label>
+          <input id="topK" type="number" min="1" max="10" value="5" />
+        </div>
+        <button id="submitBtn" type="submit">Run Query</button>
+      </div>
+
+      <div class="presets">
+        <button type="button" class="chip" data-q="What is the password rotation requirement under SEC-402?" data-src="policy">SEC-402 Policy</button>
+        <button type="button" class="chip" data-q="How does verify_token validate expired JWT signatures?" data-src="code">JWT Handler</button>
+        <button type="button" class="chip" data-q="What is the quantum teleportation refund policy for enterprise plans?" data-src="all">Refusal Test</button>
+      </div>
+    </form>
+
+    <section id="resultCard" class="card hidden" aria-live="polite">
+      <div class="result-head">
+        <div id="statusBadge" class="badge grounded">Grounded</div>
+        <div class="metrics">
+          <span id="latencyMetric" class="metric">latency: - ms</span>
+          <span id="confMetric" class="metric">confidence: -</span>
+          <span id="reqMetric" class="metric">id: -</span>
+        </div>
+      </div>
+
+      <div id="answerBox" class="answer-box"></div>
+
+      <div id="citationsSection" class="hidden">
+        <div class="section-title">Verified Citations</div>
+        <div id="citationsList" class="citations"></div>
+      </div>
+
+      <details id="debugSection" class="hidden">
+        <summary>Retrieval Debug (<span id="debugCount">0</span> chunks)</summary>
+        <div style="overflow-x: auto;">
+          <table>
+            <thead>
+              <tr>
+                <th>chunk_id</th>
+                <th>type</th>
+                <th>file_path</th>
+                <th>rrf</th>
+                <th>rerank</th>
+                <th>pass</th>
+              </tr>
+            </thead>
+            <tbody id="debugBody"></tbody>
+          </table>
+        </div>
+      </details>
+    </section>
+  </div>
+
+  <script>
+    const form = document.getElementById("queryForm");
+    const submitBtn = document.getElementById("submitBtn");
+    const baseUrlInput = document.getElementById("baseUrl");
+    const queryInput = document.getElementById("queryInput");
+    const sourceTypeEl = document.getElementById("sourceType");
+    const candidateKEl = document.getElementById("candidateK");
+    const topKEl = document.getElementById("topK");
+
+    const resultCard = document.getElementById("resultCard");
+    const statusBadge = document.getElementById("statusBadge");
+    const latencyMetric = document.getElementById("latencyMetric");
+    const confMetric = document.getElementById("confMetric");
+    const reqMetric = document.getElementById("reqMetric");
+    const answerBox = document.getElementById("answerBox");
+    const citationsSection = document.getElementById("citationsSection");
+    const citationsList = document.getElementById("citationsList");
+    const debugSection = document.getElementById("debugSection");
+    const debugCount = document.getElementById("debugCount");
+    const debugBody = document.getElementById("debugBody");
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        queryInput.value = chip.dataset.q || "";
+        sourceTypeEl.value = chip.dataset.src || "all";
+        form.requestSubmit();
+      });
+    });
+
+    function escapeText(value) {
+      const div = document.createElement("div");
+      div.textContent = value ?? "";
+      return div.innerHTML;
+    }
+
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const query = queryInput.value.trim();
+      if (!query) return;
+
+      const baseUrl = baseUrlInput.value.trim().replace(/\/+$/, "");
+      const payload = {
+        query,
+        source_type: sourceTypeEl.value,
+        candidate_k: Number(candidateKEl.value) || 20,
+        top_k: Number(topKEl.value) || 5,
+      };
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Querying...";
+      resultCard.classList.remove("hidden");
+      statusBadge.className = "badge grounded";
+      statusBadge.textContent = "Running...";
+      answerBox.textContent = "Retrieving, reranking, and verifying citations...";
+      citationsSection.classList.add("hidden");
+      debugSection.classList.add("hidden");
+
+      try {
+        const res = await fetch(`${baseUrl}/query`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.detail || `HTTP ${res.status}`);
+        }
+
+        if (data.refused) {
+          statusBadge.className = "badge refused";
+          statusBadge.textContent = data.refusal_reason
+            ? `Refused · ${data.refusal_reason}`
+            : "Refused";
+        } else {
+          statusBadge.className = "badge grounded";
+          statusBadge.textContent = "Grounded";
+        }
+
+        latencyMetric.textContent = `latency: ${Number(data.latency_ms).toFixed(1)} ms`;
+        confMetric.textContent = `confidence: ${Number(data.confidence_score).toFixed(2)}`;
+        reqMetric.textContent = `id: ${String(data.request_id || "").slice(0, 8)}`;
+        answerBox.textContent = data.answer || "";
+
+        const citations = Array.isArray(data.citations) ? data.citations : [];
+        if (citations.length > 0) {
+          citationsList.innerHTML = citations.map((c) => `
+            <article class="cite">
+              <div class="cite-meta">
+                <span>${escapeText(c.source_type)}</span>
+                <span>${escapeText(c.file_path)}</span>
+                <span>${escapeText(c.chunk_id)}</span>
+              </div>
+              <p class="cite-quote">"${escapeText(c.quote)}"</p>
+            </article>
+          `).join("");
+          citationsSection.classList.remove("hidden");
+        } else {
+          citationsList.innerHTML = "";
+          citationsSection.classList.add("hidden");
+        }
+
+        const debugRows = Array.isArray(data.retrieved_debug) ? data.retrieved_debug : [];
+        if (debugRows.length > 0) {
+          debugCount.textContent = String(debugRows.length);
+          debugBody.innerHTML = debugRows.map((d) => `
+            <tr>
+              <td>${escapeText(d.chunk_id)}</td>
+              <td>${escapeText(d.source_type)}</td>
+              <td>${escapeText(d.file_path)}</td>
+              <td>${Number(d.rrf_score).toFixed(4)}</td>
+              <td>${Number(d.rerank_score).toFixed(4)}</td>
+              <td>${d.passed_threshold ? "yes" : "no"}</td>
+            </tr>
+          `).join("");
+          debugSection.classList.remove("hidden");
+        }
+      } catch (err) {
+        statusBadge.className = "badge error";
+        statusBadge.textContent = "Request Failed";
+        latencyMetric.textContent = "latency: - ms";
+        confMetric.textContent = "confidence: -";
+        reqMetric.textContent = "id: -";
+        answerBox.textContent = err instanceof Error ? err.message : String(err);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Run Query";
+      }
+    });
+  </script>
+</body>
+</html>

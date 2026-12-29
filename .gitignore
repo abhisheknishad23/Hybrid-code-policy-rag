@@ -29,13 +29,18 @@ chroma_db/
 *.pickle
 *.sqlite3
 *.db
+eval/results/
 
 # Logs & evaluation outputs
 logs/
 *.log
 eval/results/
 
-# Frontend (agar React/Vite UI add karo)
+# Caches & local models
+.cache/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 frontend/node_modules/
 frontend/dist/
 
@@ -44,3 +49,5 @@ frontend/dist/
 .idea/
 .DS_Store
 Thumbs.db
+data/processed/
+eval/results/
