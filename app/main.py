@@ -36,8 +36,8 @@ def _get_services() -> tuple[HybridRetriever, CrossEncoderReranker, CitationGuar
             chroma_dir=settings.chroma_dir,
             bm25_path=settings.bm25_path,
             collection_name=settings.collection_name,
-            embedding_model=settings.embedding_model,
-            api_key=settings.openai_api_key,
+            embedding_model=settings.groq_chat_model,
+            api_key=settings.groq_api_key
         )
     if _reranker is None:
         _reranker = CrossEncoderReranker(

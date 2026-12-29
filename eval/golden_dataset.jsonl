@@ -1,0 +1,8 @@
+{"id": "q-01", "query": "What is the password rotation requirement under SEC-402?", "source_type": "policy", "expected_sources": ["policies/security.md"], "should_refuse": false}
+{"id": "q-02", "query": "How does verify_token validate expired JWT signatures?", "source_type": "code", "expected_sources": ["auth/jwt_handler.py"], "should_refuse": false}
+{"id": "q-03", "query": "Which incident escalation SLA applies to P1 production outages?", "source_type": "policy", "expected_sources": ["policies/incident_response.md"], "should_refuse": false}
+{"id": "q-04", "query": "Where are database connection pools configured for retries?", "source_type": "code", "expected_sources": ["db/pool.py"], "should_refuse": false}
+{"id": "q-05", "query": "Can contractors export raw customer PII to personal Google Drive?", "source_type": "all", "expected_sources": ["policies/data_privacy.md"], "should_refuse": false}
+{"id": "q-06", "query": "What is the quantum teleportation refund policy for enterprise plans?", "source_type": "all", "expected_sources": [], "should_refuse": true}
+{"id": "q-07", "query": "Explain the undocumented legacy_billing_v0 rollback hook.", "source_type": "code", "expected_sources": [], "should_refuse": true}
+{"id": "q-08", "query": "What are the tax exemption rules for Mars colonies in Q3?", "source_type": "policy", "expected_sources": [], "should_refuse": true}

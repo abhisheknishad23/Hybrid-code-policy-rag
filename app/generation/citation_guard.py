@@ -6,6 +6,8 @@ from dataclasses import dataclass
 from langchain_core.documents import Document
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_openai import ChatOpenAI
+from langchain_core.embeddings import ChatGroq
+
 
 from app.retrieval.reranker import RerankedChunk
 from app.schemas import CitationItem, DraftAnswer
@@ -46,11 +48,7 @@ class CitationGuard:
         min_confidence: float = 0.35,
     ) -> None:
         self.min_confidence = min_confidence
-        self._llm = ChatOpenAI(
-            model=model_name,
-            api_key=api_key,
-            temperature=temperature,
-        ).with_structured_output(DraftAnswer)
+        self._llm = ChatGroq(model=model_name, api_key=api_key, temperature=temperature).with_structured_output(DraftAnswer)
 
         self._prompt = ChatPromptTemplate.from_messages(
             [

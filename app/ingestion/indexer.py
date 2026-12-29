@@ -3,14 +3,15 @@ from pathlib import Path
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_openai import OpenAIEmbeddings
+from langchain_core.embeddings import Embeddings
+
 
 def build_and_persist_indexes(
     chunks: list[Document],
     chroma_dir: Path,
     bm25_path: Path,
     collection_name: str,
-    embedding_model: str,
-    api_key: str,
+    embeddings: Embeddings,
 ) -> dict[str, int]:
     """Persists Chroma vector store and BM25 corpus pickle for hybrid retrieval."""
     if not chunks:
@@ -19,7 +20,8 @@ def build_and_persist_indexes(
     chroma_dir.mkdir(parents=True, exist_ok=True)
     bm25_path.parent.mkdir(parents=True, exist_ok=True)
 
-    embeddings = OpenAIEmbeddings(model=embedding_model, api_key=api_key)
+    # embeddings = OpenAIEmbeddings(model=embedding_model, api_key=api_key)
+    #embeddings: Embeddings
 
     ids = [c.metadata["chunk_id"] for c in chunks]
     vectorstore = Chroma(

@@ -10,6 +10,9 @@ from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_openai import OpenAIEmbeddings
 from rank_bm25 import BM25Okapi
+from langchain_core.embeddings import Embeddings
+
+
 
 
 
@@ -38,8 +41,7 @@ class HybridRetriever:
         chroma_dir: Path,
         bm25_path: Path,
         collection_name: str,
-        embedding_model: str,
-        api_key: str,
+        embeddings: Embeddings,
         bm25_weight: float = 0.45,
         dense_weight: float = 0.55,
         rrf_k: int = 60,
@@ -76,7 +78,8 @@ class HybridRetriever:
         ]
         self._bm25 = BM25Okapi(tokenized_corpus) if tokenized_corpus else None
 
-        embeddings = OpenAIEmbeddings(model=embedding_model, api_key=api_key)
+        embeddings: Embeddings
+        #embeddings = OpenAIEmbeddings(model=embedding_model, api_key=api_key)
         self._vectorstore = Chroma(
             collection_name=collection_name,
             embedding_function=embeddings,

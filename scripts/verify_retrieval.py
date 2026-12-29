@@ -1,21 +1,22 @@
 import time
 from app.config import settings
+from app.ingestion.embeddings import get_embeddings
 from app.retrieval.hybrid import HybridRetriever
 from app.retrieval.reranker import CrossEncoderReranker
 
 
 def main() -> None:
     t0 = time.perf_counter()
+    embeddings = get_embeddings(settings)
     retriever = HybridRetriever(
         chroma_dir=settings.chroma_dir,
         bm25_path=settings.bm25_path,
         collection_name=settings.collection_name,
-        embedding_model=settings.embedding_model,
-        api_key=settings.openai_api_key,
+        embeddings=embeddings,
     )
     reranker = CrossEncoderReranker(
-        model_name=getattr(settings, "reranker_model", "cross-encoder/ms-marco-MiniLM-L-6-v2"),
-        score_threshold=getattr(settings, "reranker_threshold", 0.15),
+        model_name=settings.reranker_model,
+        score_threshold=settings.reranker_threshold,
     )
 
     test_queries = [
@@ -25,7 +26,6 @@ def main() -> None:
     ]
 
     for query, source_filter in test_queries:
-        
         q_start = time.perf_counter()
         candidates = retriever.retrieve(query=query, candidate_k=15, source_type=source_filter)
         top_hits = reranker.rerank(query=query, candidates=candidates, top_k=3)
