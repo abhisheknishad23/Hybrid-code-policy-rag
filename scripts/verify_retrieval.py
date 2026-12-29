@@ -25,6 +25,7 @@ def main() -> None:
     ]
 
     for query, source_filter in test_queries:
+        
         q_start = time.perf_counter()
         candidates = retriever.retrieve(query=query, candidate_k=15, source_type=source_filter)
         top_hits = reranker.rerank(query=query, candidates=candidates, top_k=3)

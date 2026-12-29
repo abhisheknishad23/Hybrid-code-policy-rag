@@ -4,7 +4,6 @@ from langchain_chroma import Chroma
 from langchain_core.documents import Document
 from langchain_openai import OpenAIEmbeddings
 
-
 def build_and_persist_indexes(
     chunks: list[Document],
     chroma_dir: Path,
